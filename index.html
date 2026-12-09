@@ -1,748 +1,180 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" id="themeColor" content="#0f1a15">
-<meta name="color-scheme" content="dark">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Мой план">
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<title>Мой план</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grad Coffee</title>
+<meta name="claude:search" content="Mobile link-in-bio page for a coffee shop with a glowing neon sign look, floating coffee beans and steam. Shows a column of tappable link buttons (website, maps, 2GIS, Instagram, Telegram, WhatsApp, call). Meant to open from an NFC card tap. Similar to a Linktree page.">
+
+<meta name="theme-color" content="#16181a">
 <style>
-  :root {
-    --bg:#0f1a15; --card:#17261f; --card-2:#1d3028; --glow:74,157,115;
-    --accent:#6fd0a0; --accent-2:#4fa97c; --accent-soft:rgba(111,208,160,.16); --accent-rgb:111,208,160;
-    --text:#f0f7f3; --muted:#a9c0b2; --faint:#8ba698; --line:rgba(255,255,255,.09); --danger:#e58a7e;
-    --radius:20px;
+  :root{
+    --bg:#1a1c1e; --bg2:#0f1011; --neon:#ffc766; --neon2:#f2a83b; --ink:#ffe9c2; --card:rgba(30,28,24,.72);
   }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html { color-scheme:dark; }
-  body {
-    margin:0; min-height:100vh; color:var(--text);
-    font-family:"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
-    background:radial-gradient(900px 500px at 15% -10%, rgba(var(--glow),.18), transparent 60%),
-               radial-gradient(700px 500px at 100% 110%, rgba(var(--glow),.11), transparent 60%), var(--bg);
-    background-attachment:fixed;
-    display:flex; justify-content:center;
-    padding:40px 16px 120px; padding-top:max(40px, env(safe-area-inset-top));
+  *{box-sizing:border-box;margin:0}
+  body{
+    min-height:100vh; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--ink); background:radial-gradient(ellipse at 50% 30%,#2a2c2e 0%,var(--bg) 45%,var(--bg2) 100%) fixed;
+    display:flex; justify-content:center; padding:40px 16px 32px; overflow-x:hidden;
   }
-  @media (max-width:520px) { body { padding:20px 12px 120px; padding-top:max(20px, env(safe-area-inset-top)); } }
-  .app { width:100%; max-width:560px; }
-  button { font-family:inherit; }
-  input { font-family:inherit; color:var(--text); }
-  input::placeholder { color:var(--faint); opacity:1; }
+  /* фактура бетонной стены */
+  .wall{position:fixed; inset:0; z-index:0; pointer-events:none; opacity:.35; mix-blend-mode:overlay}
+  /* тёплое свечение неоновой вывески */
+  .halo{position:fixed; left:50%; top:22vh; width:120vmin; height:120vmin; transform:translate(-50%,-50%); z-index:0; pointer-events:none;
+    background:radial-gradient(circle,rgba(242,168,59,.28) 0%,rgba(242,168,59,.08) 40%,transparent 68%)}
+  .scene{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+  main{width:100%; max-width:440px; text-align:center; position:relative; z-index:1}
 
-  header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:18px; }
-  h1 { margin:0; font-size:30px; font-weight:700; letter-spacing:-.02em; }
-  #sub { color:var(--muted); font-size:14px; margin-top:2px; text-transform:capitalize; }
-  .icon-btn { width:42px; height:42px; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--muted); cursor:pointer; display:grid; place-items:center; transition:.18s; flex:none; }
-  .icon-btn:hover { color:var(--accent); border-color:rgba(var(--accent-rgb),.5); }
-  .icon-btn svg { width:20px; height:20px; }
-
-  /* нижняя навигация */
-  .tabs {
-    position:fixed; left:50%; transform:translateX(-50%); bottom:max(14px, env(safe-area-inset-bottom)); z-index:40;
-    width:min(430px, calc(100% - 24px)); display:flex; gap:4px; padding:6px; border-radius:24px;
-    background:rgba(var(--glow),.0); background-color:color-mix(in srgb, var(--card) 88%, transparent);
-    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid var(--line); box-shadow:0 18px 40px -12px rgba(0,0,0,.7);
+  /* ---- задний план: зёрна и пар ---- */
+  .bean{position:absolute; bottom:-60px; width:var(--s); height:calc(var(--s)*1.45); opacity:0;
+    animation:floatup var(--d) linear var(--dl) infinite}
+  .bean svg{width:100%; height:100%; display:block; filter:drop-shadow(0 0 6px rgba(242,168,59,.35))}
+  @keyframes floatup{
+    0%{transform:translate(0,0) rotate(var(--r0)); opacity:0}
+    10%{opacity:var(--o)}
+    90%{opacity:var(--o)}
+    100%{transform:translate(var(--dx),-115vh) rotate(var(--r1)); opacity:0}
   }
-  .tabs button { flex:1; border:none; background:none; color:var(--muted); padding:9px 0 8px; border-radius:18px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:12px; font-weight:600; transition:.18s; }
-  .tabs button svg { width:22px; height:22px; }
-  .tabs button.on { background:var(--accent-soft); color:var(--accent); }
+  .steam{position:absolute; bottom:-10vh; width:60px; height:46vh; opacity:0; animation:steam var(--d) ease-in-out var(--dl) infinite}
+  .steam svg{width:100%; height:100%}
+  @keyframes steam{
+    0%{transform:translateY(20vh) scaleY(.6); opacity:0}
+    30%{opacity:.35}
+    100%{transform:translateY(-30vh) scaleY(1.1) translateX(14px); opacity:0}
+  }
+  .floor{position:fixed; left:0; right:0; bottom:0; height:28vh; z-index:0; pointer-events:none;
+    background:linear-gradient(0deg,rgba(242,168,59,.16),transparent)}
 
-  /* общие элементы */
-  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 18px 40px -20px rgba(0,0,0,.6); }
-  .chips { display:flex; gap:8px; overflow-x:auto; padding:2px 0 12px; scrollbar-width:none; }
-  .chips::-webkit-scrollbar { display:none; }
-  .chip { flex:none; border:1px solid var(--line); background:var(--card); color:var(--muted); font-size:14px; border-radius:99px; padding:8px 15px; cursor:pointer; transition:.18s; white-space:nowrap; display:inline-flex; align-items:center; gap:7px; }
-  .chip:hover { color:var(--text); border-color:rgba(var(--accent-rgb),.45); }
-  .chip.on { background:var(--accent-soft); color:var(--accent); border-color:rgba(var(--accent-rgb),.5); font-weight:600; }
-  .chip.ghost { background:none; border-style:dashed; }
-  .chip.danger:hover { color:var(--danger); border-color:rgba(229,138,126,.5); }
-  .chip svg { width:14px; height:14px; }
+  /* ---- шапка ---- */
+  .logo{
+    width:160px; height:160px; border-radius:32px; margin:0 auto 20px; display:block; overflow:hidden;
+    background:#141516; box-shadow:0 0 0 2px rgba(255,199,102,.18), 0 0 40px rgba(242,168,59,.35), 0 10px 30px rgba(0,0,0,.6);
+  }
+  .logo svg{width:100%; height:100%; display:block}
+  h1{font-size:26px; font-weight:800; letter-spacing:3px; text-transform:uppercase; color:var(--neon);
+    text-shadow:0 0 6px rgba(255,199,102,.9),0 0 22px rgba(242,168,59,.7),0 0 44px rgba(242,168,59,.4)}
+  .tag{margin:8px 0 28px; color:#d9c39a; font-size:15px; font-weight:500}
 
-  .inp { width:100%; border:1px solid transparent; outline:none; padding:13px 15px; font-size:16px; background:rgba(0,0,0,.25); border-radius:14px; transition:.18s; }
-  .inp:focus { border-color:rgba(var(--accent-rgb),.6); background:rgba(0,0,0,.32); }
-  .btn { border:none; border-radius:14px; padding:13px 20px; font-size:15px; font-weight:700; cursor:pointer; color:#0b1811; background:linear-gradient(180deg,var(--accent),var(--accent-2)); box-shadow:0 8px 18px -8px rgba(var(--accent-rgb),.6), inset 0 1px 0 rgba(255,255,255,.3); transition:.18s; }
-  .btn:hover { filter:brightness(1.08); transform:translateY(-1px); }
-  .btn:active { transform:scale(.97); }
-  .btn.ghost { background:rgba(255,255,255,.05); color:var(--text); box-shadow:none; border:1px solid var(--line); }
-  .btn.danger { background:rgba(229,138,126,.14); color:var(--danger); box-shadow:none; border:1px solid rgba(229,138,126,.3); }
-  .btn.block { width:100%; }
+  .links{display:grid; gap:12px; list-style:none; padding:0}
+  .links a{
+    display:flex; align-items:center; gap:14px; padding:14px 18px; border-radius:18px; cursor:pointer;
+    background:var(--card); color:var(--ink); text-decoration:none; font-weight:600; font-size:16px;
+    border:1px solid rgba(255,199,102,.35); backdrop-filter:blur(6px);
+    box-shadow:0 0 12px rgba(242,168,59,.18), inset 0 0 14px rgba(242,168,59,.06);
+    transition:transform .15s, box-shadow .2s, border-color .2s, background .15s;
+  }
+  .links a:hover,.links a:focus-visible{
+    background:rgba(52,42,28,.85); border-color:var(--neon); transform:translateY(-2px); outline:none;
+    box-shadow:0 0 22px rgba(242,168,59,.5), inset 0 0 18px rgba(242,168,59,.12);
+  }
+  .links a:active{transform:scale(.98)}
+  .ico{width:40px; height:40px; border-radius:12px; overflow:hidden; flex:none; display:block}
+  .ico svg,.ico img{width:100%; height:100%; display:block; object-fit:cover}
+  .arrow{margin-left:auto; color:var(--neon); font-size:20px; text-shadow:0 0 8px rgba(255,199,102,.8)}
 
-  .addbar { display:flex; gap:8px; margin-bottom:14px; }
-  .addbar .btn { padding:0 18px; flex:none; font-size:22px; line-height:1; }
-
-  .empty { text-align:center; color:var(--muted); padding:44px 20px; }
-  .empty b { display:block; font-size:17px; color:var(--text); margin-bottom:4px; }
-
-  /* задачи */
-  .items { display:flex; flex-direction:column; gap:8px; }
-  .item { background:var(--card); border:1px solid var(--line); border-radius:18px; transition:.18s; overflow:hidden; }
-  .item.open { border-color:rgba(var(--accent-rgb),.35); background:var(--card-2); }
-  .item-head { display:flex; align-items:center; gap:12px; padding:13px 14px; }
-  .check { flex:none; width:26px; height:26px; border-radius:50%; border:2px solid #5f8571; background:transparent; cursor:pointer; position:relative; transition:.18s; padding:0; }
-  .check:hover { border-color:var(--accent); }
-  .check.on { background:linear-gradient(180deg,var(--accent),var(--accent-2)); border-color:transparent; box-shadow:0 4px 12px -4px rgba(var(--accent-rgb),.7); }
-  .check.on::after { content:""; position:absolute; left:8px; top:3px; width:6px; height:12px; border:solid #0b1811; border-width:0 2.5px 2.5px 0; transform:rotate(45deg); }
-  .check.sm { width:20px; height:20px; border-width:2px; }
-  .check.sm.on::after { left:5.5px; top:1.5px; width:5px; height:10px; border-width:0 2px 2px 0; }
-  .item-body { flex:1; min-width:0; cursor:pointer; }
-  .item-text { font-size:16px; line-height:1.35; word-break:break-word; }
-  .item.done .item-text { text-decoration:line-through; text-decoration-color:rgba(255,255,255,.3); color:var(--faint); }
-  .meta { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-  .meta:empty { display:none; }
-  .tag { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); background:rgba(255,255,255,.06); border-radius:8px; padding:3px 8px; }
-  .tag.acc { color:var(--accent); background:var(--accent-soft); }
-  .tag svg { width:12px; height:12px; }
-  .expand { padding:2px 14px 14px 52px; display:flex; flex-direction:column; gap:10px; }
-  @media (max-width:430px) { .expand { padding-left:14px; } }
-  .sub { display:flex; align-items:center; gap:10px; padding:4px 0; }
-  .sub span { flex:1; font-size:15px; word-break:break-word; }
-  .sub.done span { text-decoration:line-through; color:var(--faint); }
-  .x { border:none; background:none; color:#7c9a8a; font-size:19px; cursor:pointer; width:28px; height:28px; border-radius:50%; padding:0; line-height:1; }
-  .x:hover { color:var(--danger); background:rgba(229,138,126,.14); }
-  .actions { display:flex; flex-wrap:wrap; gap:8px; }
-
-  /* привычки */
-  .hsec { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.12em; color:var(--muted); margin:18px 4px 8px; }
-  .habit { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:14px; display:flex; flex-direction:column; gap:12px; }
-  .habit.off { opacity:.55; }
-  .habit + .habit { margin-top:10px; }
-  .h-top { display:flex; align-items:center; gap:14px; }
-  .h-main { flex:1; min-width:0; cursor:pointer; }
-  .h-name { font-size:17px; font-weight:600; word-break:break-word; }
-  .h-sub { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); margin-top:3px; }
-  .flame { display:inline-flex; align-items:center; gap:4px; color:#ffb067; font-weight:700; }
-  .flame svg { width:14px; height:14px; }
-  .bigcheck { flex:none; width:52px; height:52px; border-radius:50%; border:2px solid #5f8571; background:rgba(0,0,0,.18); cursor:pointer; display:grid; place-items:center; color:var(--muted); transition:.18s; position:relative; padding:0; font-size:13px; font-weight:700; }
-  .bigcheck:hover { border-color:var(--accent); }
-  .bigcheck.on { background:linear-gradient(180deg,var(--accent),var(--accent-2)); border-color:transparent; color:#0b1811; box-shadow:0 8px 18px -8px rgba(var(--accent-rgb),.7); }
-  .bigcheck svg { width:24px; height:24px; }
-  .prog { height:7px; border-radius:99px; background:rgba(255,255,255,.09); overflow:hidden; margin-top:8px; }
-  .prog div { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--accent-2),var(--accent)); transition:width .3s; }
-  .week { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-  .wd { display:flex; flex-direction:column; align-items:center; gap:5px; font-size:11px; color:var(--faint); border:none; background:none; cursor:pointer; padding:0; }
-  .wd i { width:100%; max-width:34px; aspect-ratio:1; border-radius:50%; border:2px solid rgba(255,255,255,.14); display:block; transition:.15s; }
-  .wd.sched i { border-color:rgba(var(--accent-rgb),.45); }
-  .wd.done i { background:var(--accent); border-color:var(--accent); }
-  .wd.part i { background:linear-gradient(90deg,var(--accent) 50%, transparent 50%); border-color:var(--accent); }
-  .wd.off i { border-style:dotted; opacity:.5; }
-  .wd.today { color:var(--accent); font-weight:700; }
-  .fab { position:fixed; right:max(16px, calc(50% - 280px + 4px)); bottom:calc(max(14px, env(safe-area-inset-bottom)) + 78px); z-index:30; width:56px; height:56px; border-radius:18px; border:none; cursor:pointer; font-size:30px; line-height:1; color:#0b1811; background:linear-gradient(180deg,var(--accent),var(--accent-2)); box-shadow:0 14px 28px -8px rgba(var(--accent-rgb),.55); transition:.18s; }
-  .fab:hover { transform:translateY(-2px); }
-
-  /* статистика */
-  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px; }
-  .tile { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 10px; text-align:center; }
-  .tile b { display:block; font-size:24px; font-weight:700; color:var(--accent); }
-  .tile span { font-size:12px; color:var(--muted); }
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:16px; margin-bottom:12px; }
-  .panel h3 { margin:0 0 14px; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); }
-  .bars { display:flex; gap:8px; align-items:flex-end; height:130px; }
-  .bar { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px; min-width:0; }
-  .bar .col { width:100%; max-width:34px; flex:1; display:flex; align-items:flex-end; background:rgba(255,255,255,.05); border-radius:10px; overflow:hidden; }
-  .bar .col div { width:100%; background:linear-gradient(180deg,var(--accent),var(--accent-2)); border-radius:10px; transition:height .4s; }
-  .bar small { font-size:11px; color:var(--faint); }
-  .bar em { font-style:normal; font-size:11px; color:var(--muted); }
-  .heat { display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,1fr); gap:3px; }
-  .heat i { aspect-ratio:1; border-radius:4px; background:rgba(255,255,255,.05); display:block; }
-  .heat i.n { background:transparent; }
-  .heat i.m { background:rgba(255,255,255,.1); }
-  .hrow { display:flex; align-items:center; gap:12px; padding:8px 0; }
-  .hrow + .hrow { border-top:1px solid var(--line); }
-  .hrow .nm { flex:1; min-width:0; font-size:15px; }
-  .hrow .pc { font-size:14px; color:var(--accent); font-weight:700; width:44px; text-align:right; }
-  .hrow .prog { flex:0 0 80px; margin:0; }
-
-  /* окно (sheet) */
-  .sheet-bg { position:fixed; inset:0; z-index:80; background:rgba(0,0,0,.6); display:flex; align-items:flex-end; justify-content:center; animation:fade .18s; }
-  @keyframes fade { from { opacity:0 } to { opacity:1 } }
-  @keyframes up { from { transform:translateY(30px); opacity:.4 } to { transform:none; opacity:1 } }
-  .sheet { width:min(560px,100%); max-height:90vh; overflow:auto; background:var(--card-2); border:1px solid var(--line); border-radius:26px 26px 0 0; padding:20px 18px calc(22px + env(safe-area-inset-bottom)); animation:up .22s ease-out; display:flex; flex-direction:column; gap:14px; }
-  @media (min-width:700px) { .sheet-bg { align-items:center; } .sheet { border-radius:26px; } }
-  .sheet h2 { margin:0; font-size:21px; }
-  .lbl { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); margin-bottom:8px; }
-  .seg2 { display:flex; gap:4px; padding:4px; border-radius:14px; background:rgba(0,0,0,.28); }
-  .seg2 button { flex:1; border:none; background:none; color:var(--muted); padding:10px 0; border-radius:11px; font-size:14px; font-weight:600; cursor:pointer; transition:.15s; }
-  .seg2 button.on { background:var(--accent-soft); color:var(--accent); }
-  .daysel { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-  .daysel button { border:1px solid var(--line); background:rgba(0,0,0,.2); color:var(--muted); border-radius:12px; padding:10px 0; font-size:13px; font-weight:600; cursor:pointer; transition:.15s; }
-  .daysel button.on { background:var(--accent-soft); color:var(--accent); border-color:rgba(var(--accent-rgb),.55); }
-  .row2 { display:flex; gap:10px; }
-  .row2 > * { flex:1; min-width:0; }
-  .swatches { display:flex; gap:12px; flex-wrap:wrap; }
-  .sw { width:44px; height:44px; border-radius:50%; border:3px solid transparent; cursor:pointer; padding:0; transition:.15s; }
-  .sw.on { border-color:var(--text); transform:scale(1.08); }
-  .switch { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:4px 0; }
-  .tgl { width:50px; height:30px; border-radius:99px; border:none; background:rgba(255,255,255,.12); position:relative; cursor:pointer; transition:.2s; flex:none; }
-  .tgl::after { content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:.2s; }
-  .tgl.on { background:var(--accent-2); }
-  .tgl.on::after { left:23px; background:#0b1811; }
-  .stepper { display:flex; align-items:center; gap:12px; justify-content:center; }
-  .stepper button { width:52px; height:52px; border-radius:50%; border:1px solid var(--line); background:rgba(0,0,0,.25); color:var(--text); font-size:26px; cursor:pointer; }
-  .stepper button:hover { border-color:rgba(var(--accent-rgb),.5); color:var(--accent); }
-  .stepper input { width:130px; text-align:center; font-size:30px; font-weight:700; background:transparent; border:none; outline:none; border-bottom:2px solid rgba(var(--accent-rgb),.5); padding:4px 0; }
-  .stats3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .listpick { display:flex; flex-direction:column; gap:8px; }
-  .listpick button { text-align:left; border:1px solid var(--line); background:rgba(0,0,0,.2); color:var(--text); border-radius:14px; padding:13px 15px; font-size:15px; cursor:pointer; }
-  .listpick button.on { border-color:rgba(var(--accent-rgb),.6); color:var(--accent); background:var(--accent-soft); }
-
-  /* окно выбора времени */
-  .tm { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-size:15px; font-weight:600; color:var(--accent); background:rgba(0,0,0,.25); cursor:pointer; font-variant-numeric:tabular-nums; }
-  .tm.none { color:var(--faint); }
-  .tm svg { width:15px; height:15px; opacity:.85; }
-  .picker { position:fixed; z-index:120; width:236px; padding:14px; border-radius:18px; background:#1a2c24; border:1px solid rgba(var(--accent-rgb),.25); box-shadow:0 28px 60px -12px rgba(0,0,0,.8); animation:pop .14s ease-out; }
-  @keyframes pop { from { opacity:0; transform:translateY(-4px) scale(.97) } to { opacity:1; transform:none } }
-  .picker .big { text-align:center; font-size:32px; font-weight:700; margin-bottom:10px; font-variant-numeric:tabular-nums; }
-  .picker .big i { font-style:normal; color:var(--accent); margin:0 2px; }
-  .picker .heads { display:flex; gap:8px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--faint); text-align:center; margin-bottom:4px; }
-  .picker .heads span { flex:1; }
-  .picker .cols { display:flex; gap:8px; }
-  .picker .col { flex:1; height:176px; overflow-y:auto; position:relative; scrollbar-width:none; border-radius:12px; background:rgba(0,0,0,.25); padding:4px; }
-  .picker .col::-webkit-scrollbar { display:none; }
-  .picker .opt { display:block; width:100%; border:none; background:none; color:var(--muted); font-size:16px; padding:7px 0; border-radius:9px; cursor:pointer; text-align:center; font-variant-numeric:tabular-nums; }
-  .picker .opt:hover { background:rgba(255,255,255,.07); color:var(--text); }
-  .picker .opt.sel { background:linear-gradient(180deg,var(--accent),var(--accent-2)); color:#0b1811; font-weight:700; }
-  .picker .foot { display:flex; gap:8px; margin-top:12px; }
-  .picker .foot .btn { flex:1; padding:10px 0; font-size:14px; border-radius:11px; }
-
-  #toast { position:fixed; left:50%; transform:translate(-50%,20px); bottom:calc(max(14px, env(safe-area-inset-bottom)) + 84px); z-index:200; background:var(--card-2); color:var(--text); border:1px solid rgba(var(--accent-rgb),.4); padding:12px 18px; border-radius:16px; box-shadow:0 18px 40px -10px rgba(0,0,0,.7); opacity:0; pointer-events:none; transition:.25s; max-width:calc(100% - 32px); font-size:14px; }
-  #toast.show { opacity:1; transform:translate(-50%,0); }
+  /* ---- анимация открытия (как в «Горах Сахалина») ---- */
+  @keyframes pop{0%{transform:scale(.6) rotate(-6deg);opacity:0}70%{transform:scale(1.06) rotate(1deg);opacity:1}100%{transform:none;opacity:1}}
+  @keyframes fadeup{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+  @keyframes lightup{from{opacity:0}to{opacity:1}}
+  @keyframes glow{0%,100%{opacity:.85}50%{opacity:1}}
+  @keyframes flicker{0%,18%,22%,62%,64%,100%{opacity:1}20%,63%{opacity:.55}}
+  .halo{animation:lightup 1.6s ease .1s both, glow 4s ease-in-out 1.8s infinite}
+  .floor{animation:lightup 1.6s ease .2s both}
+  .logo{animation:pop .9s cubic-bezier(.2,.9,.3,1.2) .5s both}
+  .logo svg .neon{animation:flicker 7s linear 2s infinite}
+  h1{animation:fadeup .7s ease .8s both}
+  .tag{animation:fadeup .7s ease .95s both}
+  .links li{animation:fadeup .6s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(1.1s + var(--i,0) * .09s)}
+  footer{animation:fadeup .7s ease 1.9s both}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}.bean,.steam{display:none}}
+  footer{margin-top:30px; font-size:12px; color:#bfa87c; font-weight:500}
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div><h1 id="title"></h1><div id="sub"></div></div>
-    <button class="icon-btn" id="settingsBtn" title="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  </header>
-  <main id="view"></main>
-</div>
+<svg class="wall" width="100%" height="100%" aria-hidden="true"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>
+<div class="halo"></div>
+<div class="floor"></div>
+<div class="scene" id="scene" aria-hidden="true"></div>
 
-<nav class="tabs" id="tabs">
-  <button data-tab="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Задачи</button>
-  <button data-tab="habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>Привычки</button>
-  <button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>Статистика</button>
-</nav>
-<div id="toast"></div>
+<main>
+  <div class="logo" id="logo">
+    <svg viewBox="0 0 200 200" aria-label="Grad Coffee">
+      <defs><filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <rect width="200" height="200" fill="#141516"/>
+      <g class="neon" filter="url(#gl)" fill="none" stroke="#ffd58a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M96 30c-6-5 6-9 0-15M106 32c-6-5 6-9 0-17"/>
+        <ellipse cx="100" cy="46" rx="34" ry="8"/>
+        <path d="M66 46c0 24 14 38 34 38s34-14 34-38"/>
+        <path d="M134 52c14-2 20 6 14 16-4 6-12 9-20 10"/>
+        <ellipse cx="100" cy="86" rx="40" ry="6"/>
+      </g>
+      <g class="neon" filter="url(#gl)" fill="#ffd58a" font-family="system-ui,Segoe UI,Arial,sans-serif" font-weight="300" text-anchor="middle">
+        <text x="100" y="134" font-size="34" letter-spacing="2">GRAD</text>
+        <text x="100" y="172" font-size="34" letter-spacing="1">COFFEE</text>
+      </g>
+    </svg>
+  </div>
+  <h1 id="name">Grad Coffee</h1>
+  <p class="tag" id="tagline">Все площадки. Одно касание.</p>
+  <ul class="links" id="links"></ul>
+  <footer>NFC · приложите телефон к карте</footer>
+</main>
 
 <script>
-// ============ утилиты ============
-const $ = s => document.querySelector(s);
-const pad = n => String(n).padStart(2, "0");
-const uid = () => Math.random().toString(36).slice(2, 9);
-const dkey = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const wdIdx = d => (d.getDay() + 6) % 7; // Пн = 0
-const todayD = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-const ICON = {
-  flame: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5 4 5.5 4 9.5a4 4 0 0 1-8 0c0-1.4.5-2.3 1.2-3.2C9.4 9.6 8 11 8 13a4 4 0 0 0 8 0c0-5-4-6.5-4-11z"/></svg>',
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
-  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
-  sub: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M4 12v7h7"/></svg>'
+// ===== РЕДАКТИРУЙТЕ ЗДЕСЬ =====
+const PROFILE = {
+  name: "Grad Coffee",
+  tagline: "Все площадки. Одно касание.",
 };
-function el(tag, props = {}, ...kids) {
-  const e = document.createElement(tag);
-  for (const k in props) {
-    const v = props[k];
-    if (k === "class") e.className = v;
-    else if (k === "html") e.innerHTML = v;
-    else if (k === "value" || k === "checked") e[k] = v;
-    else if (k.startsWith("on")) e[k] = v;
-    else e.setAttribute(k, v);
-  }
-  kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); });
-  return e;
-}
+// Ссылки оставлены пустыми — впишите адреса в поле url
+const LINKS = [
+  { logo: true, title: "Наш сайт", url: "" },
+  { svg: '<svg viewBox="0 0 48 48"><rect width="48" height="48" fill="#fff"/><path d="M24 6c-7 0-12.500 5.500-12.500 12.400C11.500 27.400 24 42 24 42s12.500-14.600 12.500-23.600C36.500 11.500 31 6 24 6z" fill="#FC3F1D"/><circle cx="24" cy="18.500" r="5" fill="#fff"/></svg>', title: "Яндекс Карты", url: "https://yandex.ru/maps/org/grad_coffee/197623793891/reviews/?add-review=true" },
+  { svg: '<svg viewBox="0 0 512 512"><rect width="512" height="512" fill="#19aa1e"/><path d="M0 0H512V150L0 78Z" fill="#ffb71b"/><path d="M0 512V465L512 372V512Z" fill="#7ed614"/><path d="M-10 78L522 152M-10 465L522 372" stroke="#fff" stroke-width="18" fill="none"/><path d="M256 98C190 98 146 148 146 205C146 250 158 285 172 305C220 305 244 325 244 365V405H268V365C268 325 292 305 340 305C354 285 366 250 366 205C366 148 322 98 256 98Z" fill="#0a74ff" stroke="#fff" stroke-width="20" stroke-linejoin="round"/></svg>', title: "2ГИС", url: "https://2gis.ru/spb/firm/70000001120136496/tab/reviews" },
+];// ==============================
 
-// ============ данные ============
-const KEY = "grit-like-data-v1";
-const DEFAULT = {
-  lists: [{ id: "inbox", name: "Входящие" }],
-  tasks: [], habits: [], logs: {}, fired: {},
-  settings: { theme: "green", amoled: false, weekStart: 0 }
-};
-let S;
-try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
-S = Object.assign(JSON.parse(JSON.stringify(DEFAULT)), S || {});
-S.settings = Object.assign({}, DEFAULT.settings, S.settings);
-if (!S.lists.length) S.lists = [{ id: "inbox", name: "Входящие" }];
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-const ui = { tab: "tasks", list: "all", open: null, focus: null };
+document.getElementById("name").textContent = PROFILE.name;
+document.getElementById("tagline").textContent = PROFILE.tagline;
+document.title = PROFILE.name;
 
-// ============ тема ============
-const THEMES = {
-  green:  { n: "Лес",    a: "#6fd0a0", a2: "#4fa97c", bg: "#0f1a15", card: "#17261f", card2: "#1d3028", glow: "74,157,115" },
-  blue:   { n: "Океан",  a: "#7cb8ff", a2: "#4f8fe0", bg: "#0e1521", card: "#16202f", card2: "#1c2a3d", glow: "70,120,200" },
-  violet: { n: "Слива",  a: "#b79cff", a2: "#8d6cf0", bg: "#15111f", card: "#201a2f", card2: "#282140", glow: "120,90,200" },
-  amber:  { n: "Янтарь", a: "#ffc16a", a2: "#e39a3a", bg: "#1a140d", card: "#271e14", card2: "#31261a", glow: "200,140,60" },
-  rose:   { n: "Роза",   a: "#ff9bb5", a2: "#e0668a", bg: "#1d1116", card: "#2a1a21", card2: "#35212a", glow: "200,90,120" }
-};
-function applyTheme() {
-  const t = THEMES[S.settings.theme] || THEMES.green, am = S.settings.amoled, r = document.documentElement.style;
-  const rgb = [1, 3, 5].map(i => parseInt(t.a.slice(i, i + 2), 16)).join(",");
-  r.setProperty("--accent", t.a); r.setProperty("--accent-2", t.a2);
-  r.setProperty("--accent-rgb", rgb); r.setProperty("--accent-soft", `rgba(${rgb},.16)`);
-  r.setProperty("--bg", am ? "#000" : t.bg); r.setProperty("--card", am ? "#0d0d0d" : t.card);
-  r.setProperty("--card-2", am ? "#161616" : t.card2); r.setProperty("--glow", am ? "0,0,0" : t.glow);
-  $("#themeColor").content = am ? "#000000" : t.bg;
-}
-
-// ============ логика привычек ============
-const isSched = (h, d) => h.days.includes(wdIdx(d));
-const val = (h, k) => (S.logs[h.id] || {})[k] || 0;
-const isDone = (h, k) => h.type === "num" ? val(h, k) >= h.target : val(h, k) >= 1;
-function setLog(h, k, v) {
-  (S.logs[h.id] = S.logs[h.id] || {});
-  if (!v) delete S.logs[h.id][k]; else S.logs[h.id][k] = v;
-  if (k < h.created) h.created = k;
-  save();
-}
-function streaks(h) {
-  const today = todayD(), cr = parseKey(h.created);
-  let cur = 0, d = new Date(today);
-  if (isSched(h, d) && !isDone(h, dkey(d))) d = addDays(d, -1);
-  for (let i = 0; i < 4000 && d >= cr; i++) {
-    if (isSched(h, d)) { if (isDone(h, dkey(d))) cur++; else break; }
-    d = addDays(d, -1);
-  }
-  let best = 0, run = 0;
-  for (let x = new Date(cr); x <= today; x = addDays(x, 1)) {
-    if (!isSched(h, x)) continue;
-    if (isDone(h, dkey(x))) { run++; best = Math.max(best, run); }
-    else if (dkey(x) !== dkey(today)) run = 0;
-  }
-  return { cur, best: Math.max(best, cur), pct: consistency(h, 30) };
-}
-function consistency(h, days) {
-  const today = todayD(), cr = parseKey(h.created);
-  let start = addDays(today, -(days - 1)); if (start < cr) start = cr;
-  let total = 0, done = 0;
-  for (let x = new Date(start); x <= today; x = addDays(x, 1)) {
-    if (!isSched(h, x)) continue;
-    const ok = isDone(h, dkey(x));
-    if (dkey(x) === dkey(today) && !ok) continue;
-    total++; if (ok) done++;
-  }
-  return total ? Math.round(done / total * 100) : 0;
-}
-function weekStartOf(d) { return addDays(d, -((wdIdx(d) - S.settings.weekStart + 7) % 7)); }
-function dayRatio(d, habits) { // доля выполненных привычек в день d (null — нечего выполнять)
-  const k = dkey(d); let t = 0, n = 0;
-  habits.forEach(h => { if (isSched(h, d) && k >= h.created) { t++; if (isDone(h, k)) n++; } });
-  return t ? n / t : null;
-}
-
-// ============ окно выбора времени ============
-let picker = null;
-function closePicker() {
-  if (!picker) return;
-  picker.el.remove();
-  document.removeEventListener("pointerdown", picker.out, true);
-  document.removeEventListener("keydown", picker.esc);
-  picker = null;
-}
-function openPicker(anchor, value, onPick) {
-  if (picker && picker.anchor === anchor) { picker.dismiss(); return; }
-  closePicker();
-  let h = value ? +value.slice(0, 2) : new Date().getHours(), m = value ? +value.slice(3, 5) : 0, touched = false;
-  const big = el("div", { class: "big" });
-  const mk = (n, set) => { const c = el("div", { class: "col" }); for (let i = 0; i < n; i++) c.append(el("button", { type: "button", class: "opt", onclick: () => { set(i); touched = true; sync(); } }, pad(i))); return c; };
-  const hc = mk(24, v => h = v), mc = mk(60, v => m = v);
-  const sync = () => { big.innerHTML = `${pad(h)}<i>:</i>${pad(m)}`; [...hc.children].forEach((o, i) => o.classList.toggle("sel", i === h)); [...mc.children].forEach((o, i) => o.classList.toggle("sel", i === m)); };
-  const commit = () => { closePicker(); onPick(pad(h) + ":" + pad(m)); };
-  const dismiss = () => touched ? commit() : closePicker();
-  const foot = el("div", { class: "foot" },
-    el("button", { type: "button", class: "btn ghost", onclick: () => { closePicker(); onPick(""); } }, "Очистить"),
-    el("button", { type: "button", class: "btn", onclick: commit }, "Готово"));
-  const box = el("div", { class: "picker" }, big, el("div", { class: "heads", html: "<span>Часы</span><span>Минуты</span>" }), el("div", { class: "cols" }, hc, mc), foot);
-  sync(); document.body.append(box);
-  const r = anchor.getBoundingClientRect(), w = box.offsetWidth, ph = box.offsetHeight;
-  box.style.left = Math.min(Math.max(8, r.left), innerWidth - w - 8) + "px";
-  let top = r.bottom + 6; if (top + ph > innerHeight - 8) top = Math.max(8, r.top - ph - 6);
-  box.style.top = top + "px";
-  const ctr = (c, i) => { const o = c.children[i]; c.scrollTop = o.offsetTop - c.clientHeight / 2 + o.offsetHeight / 2; };
-  ctr(hc, h); ctr(mc, m);
-  picker = { el: box, anchor, dismiss,
-    out: e => { if (!box.contains(e.target) && !anchor.contains(e.target)) dismiss(); },
-    esc: e => { if (e.key === "Escape") closePicker(); } };
-  document.addEventListener("pointerdown", picker.out, true);
-  document.addEventListener("keydown", picker.esc);
-}
-function timeBtn(value, onPick, placeholder = "--:--") {
-  const b = el("button", { type: "button" });
-  b.set = v => { b._v = v || ""; b.className = "tm" + (b._v ? "" : " none"); b.innerHTML = ICON.clock + "<span>" + (b._v || placeholder) + "</span>"; };
-  b.set(value);
-  b.onclick = () => openPicker(b, b._v, v => { b.set(v); onPick && onPick(v); });
-  return b;
-}
-
-// ============ окна (sheet) и уведомления ============
-function openSheet(build) {
-  const bg = el("div", { class: "sheet-bg" }), sheet = el("div", { class: "sheet" });
-  const close = () => { closePicker(); bg.remove(); document.removeEventListener("keydown", esc); };
-  const esc = e => { if (e.key === "Escape" && !picker) close(); };
-  bg.onpointerdown = e => { if (e.target === bg) close(); };
-  document.addEventListener("keydown", esc);
-  bg.append(sheet); document.body.append(bg);
-  build(sheet, close);
-  return close;
-}
-let toastT;
-function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3500); }
-function notify(title, body) {
-  toast(title + ": " + body);
-  if ("Notification" in window && Notification.permission === "granted") { try { new Notification(title, { body, icon: "icon-192.png" }); } catch (e) {} }
-}
-function confirmBtn(label, onYes, cls = "btn danger block") {
-  const b = el("button", { class: cls, type: "button" }, label); let armed = false;
-  b.onclick = () => { if (!armed) { armed = true; b.textContent = "Точно? Нажмите ещё раз"; setTimeout(() => { armed = false; b.textContent = label; }, 3000); } else onYes(); };
-  return b;
-}
-
-// ============ экран: задачи ============
-function remindTs(hm) { const [h, m] = hm.split(":").map(Number), d = new Date(); d.setHours(h, m, 0, 0); if (d <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); }
-function remindLabel(ts) { const d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + (dkey(d) === dkey(new Date()) ? "" : " · завтра"); }
-
-function renderTasks(v) {
-  const chips = el("div", { class: "chips" });
-  const chip = (id, name) => el("button", { class: "chip" + (ui.list === id ? " on" : ""), onclick: () => { ui.list = id; ui.open = null; render(); } }, name);
-  chips.append(chip("all", "Все"), ...S.lists.map(l => chip(l.id, l.name)),
-    el("button", { class: "chip ghost", onclick: () => listSheet(null) }, "+ Список"));
-  if (ui.list !== "all") chips.append(el("button", { class: "chip ghost", onclick: () => listSheet(ui.list) }, "Изменить"));
-  v.append(chips);
-
-  const inp = el("input", { class: "inp", type: "text", id: "newTask", placeholder: ui.list === "all" ? "Новая задача…" : "Новая задача в «" + S.lists.find(l => l.id === ui.list).name + "»…", autocomplete: "off" });
-  const add = () => {
-    const text = inp.value.trim(); if (!text) return;
-    S.tasks.push({ id: uid(), text, listId: ui.list === "all" ? S.lists[0].id : ui.list, done: false, remind: 0, fired: false, subs: [] });
-    save(); ui.focus = "new"; render();
-  };
-  inp.onkeydown = e => { if (e.key === "Enter") add(); };
-  v.append(el("div", { class: "addbar" }, inp, el("button", { class: "btn", onclick: add, title: "Добавить" }, "+")));
-
-  const list = S.tasks.filter(t => ui.list === "all" || t.listId === ui.list);
-  const sorted = [...list.filter(t => !t.done), ...list.filter(t => t.done)];
-  if (!sorted.length) { v.append(el("div", { class: "empty" }, el("b", {}, "Пока пусто"), "Добавьте первую задачу выше")); return; }
-  const wrap = el("div", { class: "items" });
-  sorted.forEach(t => wrap.append(taskRow(t, sorted)));
-  v.append(wrap);
-}
-
-function taskRow(t, sorted) {
-  const open = ui.open === t.id, lst = S.lists.find(l => l.id === t.listId);
-  const row = el("div", { class: "item" + (t.done ? " done" : "") + (open ? " open" : "") });
-  const meta = el("div", { class: "meta" });
-  if (ui.list === "all" && lst && S.lists.length > 1) meta.append(el("span", { class: "tag", html: ICON.list }, lst.name));
-  if (t.remind && !t.done) meta.append(el("span", { class: "tag acc", html: ICON.bell }, remindLabel(t.remind)));
-  if (t.subs.length) meta.append(el("span", { class: "tag", html: ICON.sub }, t.subs.filter(s => s.done).length + "/" + t.subs.length));
-  const cb = el("button", { class: "check" + (t.done ? " on" : ""), "aria-label": "Выполнено", onclick: e => { e.stopPropagation(); t.done = !t.done; if (t.done) t.fired = true; save(); render(); } });
-  row.append(el("div", { class: "item-head" }, cb,
-    el("div", { class: "item-body", onclick: () => { ui.open = open ? null : t.id; render(); } }, el("div", { class: "item-text" }, t.text), meta)));
-  if (!open) return row;
-
-  const ex = el("div", { class: "expand" });
-  ex.append(el("input", { class: "inp", type: "text", value: t.text, onchange: e => { const x = e.target.value.trim(); if (x) { t.text = x; save(); } } }));
-  t.subs.forEach(s => ex.append(el("div", { class: "sub" + (s.done ? " done" : "") },
-    el("button", { class: "check sm" + (s.done ? " on" : ""), onclick: () => { s.done = !s.done; save(); render(); } }),
-    el("span", {}, s.text),
-    el("button", { class: "x", title: "Удалить", onclick: () => { t.subs.splice(t.subs.indexOf(s), 1); save(); render(); } }, "×"))));
-  const sub = el("input", { class: "inp", type: "text", id: "newSub", placeholder: "+ Подзадача", autocomplete: "off" });
-  sub.onkeydown = e => { if (e.key === "Enter" && sub.value.trim()) { t.subs.push({ id: uid(), text: sub.value.trim(), done: false }); save(); ui.focus = "sub"; render(); } };
-  ex.append(sub);
-
-  const rem = el("button", { class: "tm" + (t.remind ? "" : " none"), type: "button", html: ICON.bell + "<span>" + (t.remind ? remindLabel(t.remind) : "Напомнить") + "</span>" });
-  rem.onclick = () => openPicker(rem, t.remind ? remindLabel(t.remind).slice(0, 5) : "", hm => { t.remind = hm ? remindTs(hm) : 0; t.fired = false; save(); render(); if (hm) askNotify(); });
-  const idx = sorted.indexOf(t);
-  const move = dir => { const o = sorted[idx + dir]; if (!o || o.done !== t.done) return; const a = S.tasks.indexOf(t), b = S.tasks.indexOf(o); S.tasks[a] = o; S.tasks[b] = t; save(); render(); };
-  ex.append(el("div", { class: "actions" }, rem,
-    el("button", { class: "chip", onclick: () => moveSheet(t) , html: ICON.list }, lst ? lst.name : "Список"),
-    el("button", { class: "chip", onclick: () => move(-1), title: "Выше" }, "↑"),
-    el("button", { class: "chip", onclick: () => move(1), title: "Ниже" }, "↓"),
-    el("button", { class: "chip danger", onclick: () => { S.tasks.splice(S.tasks.indexOf(t), 1); ui.open = null; save(); render(); } }, "Удалить")));
-  row.append(ex);
-  return row;
-}
-
-function moveSheet(t) {
-  openSheet((sh, close) => {
-    sh.append(el("h2", {}, "Перенести в список"));
-    const box = el("div", { class: "listpick" });
-    S.lists.forEach(l => box.append(el("button", { class: l.id === t.listId ? "on" : "", onclick: () => { t.listId = l.id; save(); close(); render(); } }, l.name)));
-    sh.append(box);
-  });
-}
-function listSheet(id) {
-  const l = id ? S.lists.find(x => x.id === id) : null;
-  openSheet((sh, close) => {
-    sh.append(el("h2", {}, l ? "Список" : "Новый список"));
-    const inp = el("input", { class: "inp", type: "text", placeholder: "Название списка", value: l ? l.name : "", maxlength: 40 });
-    const ok = () => {
-      const name = inp.value.trim(); if (!name) return;
-      if (l) l.name = name; else { const n = { id: uid(), name }; S.lists.push(n); ui.list = n.id; }
-      save(); close(); render();
-    };
-    inp.onkeydown = e => { if (e.key === "Enter") ok(); };
-    sh.append(inp, el("button", { class: "btn block", onclick: ok }, "Сохранить"));
-    if (l && l.id !== S.lists[0].id) sh.append(confirmBtn("Удалить список (задачи уйдут во «" + S.lists[0].name + "»)", () => {
-      S.tasks.forEach(t => { if (t.listId === l.id) t.listId = S.lists[0].id; });
-      S.lists.splice(S.lists.indexOf(l), 1); ui.list = "all"; save(); close(); render();
-    }));
-    setTimeout(() => inp.focus(), 50);
-  });
-}
-
-// ============ экран: привычки ============
-function renderHabits(v) {
-  if (!S.habits.length) {
-    v.append(el("div", { class: "empty" }, el("b", {}, "Привычек пока нет"), "Нажмите «+», чтобы создать первую"));
+const ul = document.getElementById("links");
+const logoSvg = document.querySelector("#logo svg").outerHTML.replace('id="gl"', 'id="gl2"').replace('url(#gl)', 'url(#gl2)');
+for (const [i, l] of LINKS.entries()) {
+  const li = document.createElement("li");
+  li.style.setProperty("--i", i);
+  const a = document.createElement("a");
+  if (l.url) {
+    a.href = l.url;
+    if (/^https?:/.test(l.url)) { a.target = "_blank"; a.rel = "noopener"; }
   } else {
-    const t = todayD(), on = S.habits.filter(h => isSched(h, t)), off = S.habits.filter(h => !isSched(h, t));
-    const done = on.filter(h => isDone(h, dkey(t))).length;
-    if (on.length) v.append(el("div", { class: "hsec" }, `Сегодня · ${done} из ${on.length}`));
-    on.forEach(h => v.append(habitCard(h, false)));
-    if (off.length) { v.append(el("div", { class: "hsec" }, "Не на сегодня")); off.forEach(h => v.append(habitCard(h, true))); }
+    a.setAttribute("role", "button"); a.tabIndex = 0;
   }
-  v.append(el("button", { class: "fab", title: "Новая привычка", onclick: () => habitSheet(null) }, "+"));
+  a.innerHTML = '<span class="ico"></span><span></span><span class="arrow">›</span>';
+  a.children[0].innerHTML = l.logo ? logoSvg : l.svg;
+  a.children[1].textContent = l.title;
+  li.appendChild(a);
+  ul.appendChild(li);
 }
 
-function toggleDay(h, k) {
-  if (h.type === "num") return numSheet(h, k);
-  setLog(h, k, isDone(h, k) ? 0 : 1); render();
+// ===== фон: плывущие вверх кофейные зёрна и клубы пара =====
+const scene = document.getElementById("scene");
+const rnd = (a, b) => a + Math.random() * (b - a);
+const beanSVG = '<svg viewBox="0 0 40 58"><ellipse cx="20" cy="29" rx="17" ry="26" fill="#3a2a1c" stroke="#ffc766" stroke-width="2"/><path d="M20 4C10 18 30 40 20 54" fill="none" stroke="#ffc766" stroke-width="2.500" stroke-linecap="round"/></svg>';
+const steamSVG = '<svg viewBox="0 0 60 200" preserveAspectRatio="none"><path d="M30 200c-22-30 22-50 0-80s22-50 0-80" fill="none" stroke="#ffc766" stroke-width="3" stroke-linecap="round" opacity=".6"/></svg>';
+for (let i = 0; i < 16; i++) {
+  const b = document.createElement("div");
+  b.className = "bean";
+  b.style.cssText = `left:${rnd(2, 96)}%;--s:${rnd(14, 30)}px;--d:${rnd(14, 28)}s;--dl:${-rnd(0, 28)}s;--dx:${rnd(-60, 60)}px;--r0:${rnd(-90, 90)}deg;--r1:${rnd(-360, 360)}deg;--o:${rnd(.25, .6)}`;
+  b.innerHTML = beanSVG;
+  scene.appendChild(b);
 }
-function habitCard(h, off) {
-  const t = todayD(), tk = dkey(t), st = streaks(h), num = h.type === "num";
-  const card = el("div", { class: "habit" + (off ? " off" : "") });
-  const bc = el("button", { class: "bigcheck" + (isDone(h, tk) ? " on" : ""), onclick: () => toggleDay(h, tk), title: "Отметить сегодня" });
-  if (num) bc.textContent = val(h, tk) ? String(val(h, tk)) : "+"; else bc.innerHTML = ICON.check;
-  const sub = el("div", { class: "h-sub" }, el("span", { class: "flame", html: ICON.flame + st.cur + " дн" }));
-  if (num) sub.append(el("span", {}, `${val(h, tk)} / ${h.target} ${h.unit || ""}`));
-  if (h.remind) sub.append(el("span", {}, "🔔 " + h.remind));
-  const main = el("div", { class: "h-main", onclick: () => habitDetail(h) }, el("div", { class: "h-name" }, h.name), sub);
-  if (num) main.append(el("div", { class: "prog" }, el("div", { style: `width:${Math.min(100, val(h, tk) / h.target * 100)}%` })));
-  card.append(el("div", { class: "h-top" }, bc, main));
-
-  const week = el("div", { class: "week" }), ws = weekStartOf(t);
-  for (let i = 0; i < 7; i++) {
-    const d = addDays(ws, i), k = dkey(d), sched = isSched(h, d), dn = isDone(h, k);
-    const part = num && !dn && val(h, k) > 0;
-    const b = el("button", { class: "wd" + (sched ? " sched" : " off") + (dn ? " done" : "") + (part ? " part" : "") + (k === tk ? " today" : ""), title: d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" }), onclick: () => { if (d <= t) toggleDay(h, k); } },
-      el("i"), WD[wdIdx(d)]);
-    week.append(b);
-  }
-  card.append(week);
-  return card;
+for (let i = 0; i < 5; i++) {
+  const s = document.createElement("div");
+  s.className = "steam";
+  s.style.cssText = `left:${rnd(5, 90)}%;--d:${rnd(9, 15)}s;--dl:${-rnd(0, 12)}s`;
+  s.innerHTML = steamSVG;
+  scene.appendChild(s);
 }
-
-function numSheet(h, k) {
-  openSheet((sh, close) => {
-    const d = parseKey(k);
-    sh.append(el("h2", {}, h.name), el("div", { class: "lbl" }, d.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" }) + ` · цель ${h.target} ${h.unit || ""}`));
-    let n = val(h, k);
-    const inp = el("input", { type: "number", inputmode: "decimal", value: n, min: 0, step: "any" });
-    inp.oninput = () => { n = Math.max(0, parseFloat(inp.value) || 0); };
-    const step = dv => { n = Math.max(0, Math.round((n + dv) * 100) / 100); inp.value = n; };
-    sh.append(el("div", { class: "stepper" }, el("button", { onclick: () => step(-1) }, "−"), inp, el("button", { onclick: () => step(1) }, "+")));
-    sh.append(el("button", { class: "btn block", onclick: () => { n = Math.max(0, parseFloat(inp.value) || 0); setLog(h, k, n); close(); render(); } }, "Сохранить"));
-    setTimeout(() => inp.select(), 50);
-  });
-}
-
-function habitSheet(h) {
-  openSheet((sh, close) => {
-    const dr = h ? { name: h.name, type: h.type, target: h.target, unit: h.unit, days: [...h.days], remind: h.remind } : { name: "", type: "yn", target: 1, unit: "", days: [0, 1, 2, 3, 4, 5, 6], remind: "" };
-    sh.append(el("h2", {}, h ? "Изменить привычку" : "Новая привычка"));
-    const name = el("input", { class: "inp", type: "text", placeholder: "Название (например, Читать)", value: dr.name, maxlength: 50 });
-    sh.append(name);
-
-    const typeBox = el("div"), numBox = el("div", { class: "row2" });
-    const seg = el("div", { class: "seg2" });
-    const tgt = el("input", { class: "inp", type: "number", inputmode: "decimal", min: 1, value: dr.target, placeholder: "Цель" });
-    const unit = el("input", { class: "inp", type: "text", value: dr.unit, placeholder: "Единица (км, стр…)", maxlength: 12 });
-    numBox.append(tgt, unit);
-    const drawType = () => {
-      seg.innerHTML = "";
-      [["yn", "Да / Нет"], ["num", "Число"]].forEach(([k, l]) => seg.append(el("button", { class: dr.type === k ? "on" : "", onclick: () => { dr.type = k; drawType(); } }, l)));
-      numBox.style.display = dr.type === "num" ? "" : "none";
-    };
-    typeBox.append(el("div", { class: "lbl" }, "Тип"), seg); drawType();
-    sh.append(typeBox, numBox);
-
-    const days = el("div", { class: "daysel" });
-    const drawDays = () => { days.innerHTML = ""; WD.forEach((w, i) => days.append(el("button", { class: dr.days.includes(i) ? "on" : "", onclick: () => { dr.days = dr.days.includes(i) ? dr.days.filter(x => x !== i) : [...dr.days, i]; drawDays(); } }, w))); };
-    drawDays();
-    sh.append(el("div", {}, el("div", { class: "lbl" }, "Дни недели"), days));
-
-    const tb = timeBtn(dr.remind, v => dr.remind = v, "Без напоминания");
-    sh.append(el("div", {}, el("div", { class: "lbl" }, "Ежедневное напоминание"), tb));
-
-    const err = el("div", { class: "lbl", style: "color:var(--danger);display:none;margin:0" });
-    sh.append(err, el("button", { class: "btn block", onclick: () => {
-      const nm = name.value.trim(), tg = parseFloat(tgt.value);
-      if (!nm) { err.textContent = "Введите название"; err.style.display = ""; return; }
-      if (!dr.days.length) { err.textContent = "Выберите хотя бы один день"; err.style.display = ""; return; }
-      if (dr.type === "num" && !(tg > 0)) { err.textContent = "Цель должна быть больше нуля"; err.style.display = ""; return; }
-      const data = { name: nm, type: dr.type, target: dr.type === "num" ? tg : 1, unit: dr.type === "num" ? unit.value.trim() : "", days: dr.days.sort(), remind: dr.remind };
-      if (h) Object.assign(h, data); else S.habits.push(Object.assign({ id: uid(), created: dkey(new Date()) }, data));
-      save(); close(); render(); if (dr.remind) askNotify();
-    } }, "Сохранить"));
-    if (h) sh.append(confirmBtn("Удалить привычку", () => { S.habits.splice(S.habits.indexOf(h), 1); delete S.logs[h.id]; save(); close(); render(); }));
-    if (!h) setTimeout(() => name.focus(), 50);
-  });
-}
-
-function heatmap(habits, weeks) {
-  const grid = el("div", { class: "heat", style: `grid-template-columns:repeat(${weeks},1fr)` });
-  const start = addDays(weekStartOf(todayD()), -7 * (weeks - 1)), today = todayD();
-  for (let w = 0; w < weeks; w++) for (let r = 0; r < 7; r++) {
-    const d = addDays(start, w * 7 + r), c = el("i");
-    if (d > today) c.className = "n";
-    else {
-      const ratio = dayRatio(d, habits);
-      if (ratio === null) { /* не запланировано */ }
-      else if (ratio === 0) c.className = "m";
-      else c.style.background = `rgba(var(--accent-rgb),${0.28 + 0.72 * ratio})`;
-    }
-    c.title = d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
-    grid.append(c);
-  }
-  return grid;
-}
-
-function habitDetail(h) {
-  openSheet((sh, close) => {
-    const st = streaks(h);
-    sh.append(el("h2", {}, h.name));
-    sh.append(el("div", { class: "stats3" },
-      el("div", { class: "tile" }, el("b", {}, st.cur), el("span", {}, "серия")),
-      el("div", { class: "tile" }, el("b", {}, st.best), el("span", {}, "лучшая")),
-      el("div", { class: "tile" }, el("b", {}, st.pct + "%"), el("span", {}, "за 30 дней"))));
-    sh.append(el("div", {}, el("div", { class: "lbl" }, "Последние 17 недель"), heatmap([h], 17)));
-    sh.append(el("button", { class: "btn ghost block", onclick: () => { close(); habitSheet(h); } }, "Изменить"));
-  });
-}
-
-// ============ экран: статистика ============
-function renderStats(v) {
-  const t = todayD(), tasksDone = S.tasks.filter(x => x.done).length;
-  const on = S.habits.filter(h => isSched(h, t)), dn = on.filter(h => isDone(h, dkey(t))).length;
-  const best = S.habits.reduce((m, h) => Math.max(m, streaks(h).best), 0);
-  v.append(el("div", { class: "tiles" },
-    el("div", { class: "tile" }, el("b", {}, tasksDone + "/" + S.tasks.length), el("span", {}, "задач сделано")),
-    el("div", { class: "tile" }, el("b", {}, dn + "/" + on.length), el("span", {}, "привычек сегодня")),
-    el("div", { class: "tile" }, el("b", {}, best), el("span", {}, "лучшая серия"))));
-  if (!S.habits.length) { v.append(el("div", { class: "empty" }, el("b", {}, "Нет данных"), "Создайте привычки — здесь появятся графики")); return; }
-
-  const days7 = el("div", { class: "bars" });
-  for (let i = 6; i >= 0; i--) {
-    const d = addDays(t, -i), r = dayRatio(d, S.habits), p = r === null ? 0 : Math.round(r * 100);
-    days7.append(el("div", { class: "bar" }, el("em", {}, r === null ? "–" : p + "%"), el("div", { class: "col" }, el("div", { style: `height:${p}%` })), el("small", {}, WD[wdIdx(d)])));
-  }
-  v.append(el("div", { class: "panel" }, el("h3", {}, "Последние 7 дней"), days7));
-
-  const byWd = el("div", { class: "bars" });
-  for (let w = 0; w < 7; w++) {
-    let tot = 0, ok = 0;
-    for (let i = 0; i < 90; i++) { const d = addDays(t, -i); if (wdIdx(d) !== w) continue; const r = dayRatio(d, S.habits); if (r !== null) { tot++; ok += r; } }
-    const p = tot ? Math.round(ok / tot * 100) : 0;
-    byWd.append(el("div", { class: "bar" }, el("em", {}, tot ? p + "%" : "–"), el("div", { class: "col" }, el("div", { style: `height:${p}%` })), el("small", {}, WD[w])));
-  }
-  v.append(el("div", { class: "panel" }, el("h3", {}, "По дням недели (90 дней)"), byWd));
-
-  v.append(el("div", { class: "panel" }, el("h3", {}, "Тепловая карта · все привычки"), heatmap(S.habits, 20)));
-
-  const lst = el("div", { class: "panel" }, el("h3", {}, "Стабильность за 30 дней"));
-  S.habits.forEach(h => { const p = consistency(h, 30); lst.append(el("div", { class: "hrow", onclick: () => habitDetail(h), style: "cursor:pointer" }, el("div", { class: "nm" }, h.name), el("div", { class: "prog" }, el("div", { style: `width:${p}%` })), el("div", { class: "pc" }, p + "%"))); });
-  v.append(lst);
-}
-
-// ============ настройки ============
-function askNotify() {
-  if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().then(() => { if (Notification.permission === "granted") toast("Уведомления включены"); });
-}
-function settingsSheet() {
-  openSheet((sh, close) => {
-    sh.append(el("h2", {}, "Настройки"));
-    const sw = el("div", { class: "swatches" });
-    const drawSw = () => { sw.innerHTML = ""; Object.entries(THEMES).forEach(([k, t]) => sw.append(el("button", { class: "sw" + (S.settings.theme === k ? " on" : ""), title: t.n, style: `background:linear-gradient(135deg,${t.a},${t.a2})`, onclick: () => { S.settings.theme = k; save(); applyTheme(); drawSw(); } }))); };
-    drawSw();
-    sh.append(el("div", {}, el("div", { class: "lbl" }, "Цвет"), sw));
-
-    const am = el("button", { class: "tgl" + (S.settings.amoled ? " on" : ""), onclick: () => { S.settings.amoled = !S.settings.amoled; am.classList.toggle("on"); save(); applyTheme(); } });
-    sh.append(el("div", { class: "switch" }, el("div", {}, "Чёрная тема (AMOLED)"), am));
-
-    const ws = el("div", { class: "seg2" });
-    const drawWs = () => { ws.innerHTML = ""; [[0, "Понедельник"], [6, "Воскресенье"]].forEach(([k, l]) => ws.append(el("button", { class: S.settings.weekStart === k ? "on" : "", onclick: () => { S.settings.weekStart = k; save(); drawWs(); render(); } }, l))); };
-    drawWs();
-    sh.append(el("div", {}, el("div", { class: "lbl" }, "Неделя начинается с"), ws));
-
-    const ns = "Notification" in window ? Notification.permission : "unsupported";
-    sh.append(el("div", {}, el("div", { class: "lbl" }, "Уведомления"),
-      el("button", { class: "btn ghost block", onclick: () => { if (ns === "unsupported") toast("Браузер не поддерживает уведомления"); else Notification.requestPermission().then(p => toast(p === "granted" ? "Уведомления включены" : "Уведомления выключены в браузере")); } },
-        ns === "granted" ? "Уведомления включены ✓" : ns === "denied" ? "Заблокированы в браузере" : "Разрешить уведомления"),
-      el("div", { class: "lbl", style: "margin:8px 0 0;text-transform:none;letter-spacing:0;font-weight:400" }, "Напоминания приходят, пока приложение открыто или работает в фоне.")));
-
-    const file = el("input", { type: "file", accept: "application/json,.json", style: "display:none", onchange: e => {
-      const f = e.target.files[0]; if (!f) return;
-      f.text().then(txt => {
-        try { const d = JSON.parse(txt); if (!d || !Array.isArray(d.tasks) || !Array.isArray(d.habits) || !Array.isArray(d.lists)) throw 0;
-          S = Object.assign(JSON.parse(JSON.stringify(DEFAULT)), d); S.settings = Object.assign({}, DEFAULT.settings, d.settings);
-          if (!S.lists.length) S.lists = [{ id: "inbox", name: "Входящие" }];
-          save(); applyTheme(); ui.list = "all"; ui.open = null; close(); render(); toast("Данные восстановлены");
-        } catch (err) { toast("Не удалось прочитать файл"); }
-      });
-    } });
-    sh.append(el("div", {}, el("div", { class: "lbl" }, "Данные"),
-      el("div", { class: "row2" },
-        el("button", { class: "btn ghost", onclick: () => {
-          const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: "application/json" })), download: "moi-plan-" + dkey(new Date()) + ".json" });
-          document.body.append(a); a.click(); a.remove(); toast("Копия сохранена");
-        } }, "Экспорт"),
-        el("button", { class: "btn ghost", onclick: () => file.click() }, "Восстановить")), file));
-    sh.append(el("a", { href: "plan.html", style: "color:var(--accent);text-align:center;font-size:14px" }, "Открыть старый дневной планировщик"));
-    sh.append(confirmBtn("Удалить все данные", () => { S = JSON.parse(JSON.stringify(DEFAULT)); save(); applyTheme(); ui.list = "all"; close(); render(); }));
-  });
-}
-
-// ============ напоминания ============
-function checkReminders() {
-  const now = Date.now(), t = new Date(), tk = dkey(t), hm = pad(t.getHours()) + ":" + pad(t.getMinutes());
-  let changed = false;
-  S.tasks.forEach(x => { if (x.remind && !x.done && !x.fired && x.remind <= now) { x.fired = true; changed = true; notify("Задача", x.text); } });
-  S.habits.forEach(h => {
-    if (!h.remind || !isSched(h, t) || isDone(h, tk) || hm < h.remind) return;
-    const k = h.id + tk; if (S.fired[k]) return;
-    S.fired[k] = 1; changed = true; notify("Привычка", h.name);
-  });
-  Object.keys(S.fired).forEach(k => { if (!k.endsWith(tk)) { delete S.fired[k]; changed = true; } });
-  if (changed) { save(); if (!document.activeElement || document.activeElement.tagName !== "INPUT") render(); }
-}
-
-// ============ запуск ============
-function render() {
-  closePicker();
-  const v = $("#view"); v.innerHTML = "";
-  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === ui.tab));
-  $("#title").textContent = { tasks: "Задачи", habits: "Привычки", stats: "Статистика" }[ui.tab];
-  $("#sub").textContent = new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
-  ({ tasks: renderTasks, habits: renderHabits, stats: renderStats })[ui.tab](v);
-  if (ui.focus) { const f = $(ui.focus === "new" ? "#newTask" : "#newSub"); if (f) f.focus(); ui.focus = null; }
-}
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { ui.tab = b.dataset.tab; ui.open = null; render(); window.scrollTo(0, 0); });
-$("#settingsBtn").onclick = settingsSheet;
-applyTheme(); render(); checkReminders();
-setInterval(checkReminders, 15000);
-if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
